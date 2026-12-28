@@ -1,0 +1,35 @@
+[Unit]
+Description=BME280 MQTT publisher
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User=bme280-mqtt
+Group=bme280-mqtt
+SupplementaryGroups=spi
+EnvironmentFile=/etc/bme280-mqtt/connection.env
+LoadCredential=device.crt:/etc/bme280-mqtt/device.crt
+LoadCredential=device.key:/etc/bme280-mqtt/device.key
+ExecStartPre=/usr/bin/test -c /dev/spidev0.0
+ExecStart=/opt/bme280-mqtt/venv/bin/python -IB /opt/bme280-mqtt/pub.py \
+    --endpoint ${MQTT_ENDPOINT} --client_id ${MQTT_CLIENT_ID} --topic ${MQTT_TOPIC} \
+    --cert %d/device.crt --key %d/device.key --ca_file /etc/ssl/certs/ca-certificates.crt
+Restart=on-failure
+RestartSec=15s
+TimeoutStopSec=15s
+DevicePolicy=closed
+DeviceAllow=/dev/spidev0.0 rw
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
